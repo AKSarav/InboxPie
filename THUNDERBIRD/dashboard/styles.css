@@ -418,6 +418,9 @@ select option { background: var(--bg-card); color: var(--text-primary); }
 .unread-switch input:focus-visible + .unread-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 .unread-switch-label { font-size: 12px; color: var(--text-muted); transition: color 0.2s; }
 .unread-switch-label span { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
+.sent-to-filter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.sent-to-select { font: inherit; font-size: 12px; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+.dp-tag { flex-shrink: 0; margin-right: auto; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 4px; background: var(--bg-hover); color: var(--text-muted); }
 .unread-switch:hover .unread-switch-label { color: var(--text-secondary); }
 .unread-switch input:checked ~ .unread-switch-label { color: var(--accent); }
 .unread-switch input:checked ~ .unread-switch-label span { color: var(--accent); }
@@ -450,10 +453,8 @@ select option { background: var(--bg-card); color: var(--text-primary); }
 /* Sunburst Layout */
 .sunburst-layout { display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: start; }
 .sunburst-container { position: relative; }
-.sunburst-reset-btn {
-  position: absolute; top: 8px; right: 8px; z-index: 3;
-  display: flex; align-items: center; gap: 6px;
-}
+.sunburst-toolbar { position: absolute; top: 8px; right: 8px; z-index: 3; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sunburst-reset-btn { display: flex; align-items: center; gap: 6px; }
 .chart-container.sunburst-chart-host { height: 800px; max-height: 800px; min-height: 800px; margin: 0; }
 .sunburst-center-stat {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);

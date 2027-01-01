@@ -1,5 +1,5 @@
 // dailypie-core.js — pure DailyPie / Trends logic over scanned message metadata.
-// Loaded by dashboard.js (UI) and tests. No browser APIs.
+// Loaded by background.js (addressedTo), dashboard.js (UI) and tests. No browser APIs.
 
 /** Local midnight `daysAgo` days before `now` (negative = future). DST-safe. */
 function dayStart(now, daysAgo) {
@@ -18,6 +18,25 @@ function matchesPriority(email, prioritySenders) {
 }
 
 const msgTime = (m) => new Date(m.date).getTime();
+
+/** "Name <a@b.com>" or "a@b.com" → "a@b.com" (lowercased). */
+function addressOf(s) {
+  const str = String(s || "");
+  const m = str.match(/<([^>]+)>/);
+  return (m ? m[1] : str).trim().toLowerCase();
+}
+
+/**
+ * How a message reached you, read straight from its headers: "self" (you sent it), "to"
+ * (you're in To), "cc" (only in CC) or "other" (list, BCC, or an alias Thunderbird doesn't know).
+ */
+function addressedTo(header, myAddresses) {
+  const mine = (list) => (list || []).some((a) => myAddresses.has(addressOf(a)));
+  if (myAddresses.has(addressOf(header.author))) return "self";
+  if (mine(header.recipients)) return "to";
+  if (mine(header.ccList)) return "cc";
+  return "other";
+}
 
 /** First time each sender was seen: stored history merged with this window. */
 function firstSeenMap(messages, knownSenders = {}) {
@@ -107,5 +126,5 @@ function computeTrends(messages, days, compare, prefs = {}, now = Date.now()) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { dayStart, matchesPriority, computeDailyPie, trendRanges, computeTrends };
+  module.exports = { dayStart, matchesPriority, addressOf, addressedTo, computeDailyPie, trendRanges, computeTrends };
 }

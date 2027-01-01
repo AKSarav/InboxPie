@@ -1,7 +1,7 @@
 // Run from repo root: node --test "THUNDERBIRD/tests/*.test.js"
 const test = require("node:test");
 const assert = require("node:assert");
-const { computeDailyPie, computeTrends, trendRanges } = require("../dashboard/dailypie-core.js");
+const { computeDailyPie, computeTrends, trendRanges, addressOf, addressedTo } = require("../dashboard/dailypie-core.js");
 
 const NOW = new Date(2026, 10, 3, 15, 0).getTime(); // Tue 3 Nov 2026, 3pm local
 const at = (daysAgo, h = 10) => new Date(2026, 10, 3 - daysAgo, h);
@@ -78,4 +78,18 @@ test("any past day: counts only that day, new = first seen that day", () => {
   const d = computeDailyPie(msgs, {}, NOW, 20);
   assert.equal(d.stats.total, 2);
   assert.deepEqual(d.newSenders.map((m) => m.senderEmail), ["first@x.com"]);
+});
+
+test("addressedTo: To / CC / other / self, straight from the headers", () => {
+  const me = new Set(["me@work.com", "me@home.org"]);
+  const h = (extra) => ({ author: "Boss <boss@work.com>", recipients: [], ccList: [], ...extra });
+  assert.equal(addressOf('"Me, Myself" <ME@Work.com>'), "me@work.com");
+  assert.equal(addressOf(" me@home.org "), "me@home.org");
+  assert.equal(addressedTo(h({ recipients: ["Me <ME@work.com>"] }), me), "to");
+  assert.equal(addressedTo(h({ recipients: ["team@work.com"], ccList: ["me@home.org"] }), me), "cc");
+  assert.equal(addressedTo(h({ recipients: ["me@work.com"], ccList: ["me@work.com"] }), me), "to");
+  assert.equal(addressedTo(h({ recipients: ["list@lists.dev"] }), me), "other");
+  assert.equal(addressedTo({ author: "boss@work.com" }, me), "other"); // no recipient lists at all
+  assert.equal(addressedTo(h({ author: "Me <me@work.com>", recipients: ["boss@work.com"] }), me), "self");
+  assert.equal(addressedTo(h({ recipients: ["me@work.com"] }), new Set()), "other"); // no identities known
 });

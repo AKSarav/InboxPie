@@ -97,6 +97,7 @@ Click the **Folders** button in the header to load your mailbox tree and choose 
 **New: DailyPie** — a second tab next to PieView, with a count of today's unread email.
 
 - **New home screen**: before you scan, PieView shows a sample pie with three steps to get started.
+- **Sent to: To me / CC'd / Other**: a filter next to *Unread only* that narrows every view to mail sent to you directly, mail you were only CC'd on, or mail that came via a list or BCC. Read straight from the headers using your Thunderbird identities; no guessing. DailyPie tags CC and Other emails, and its summary shows the split.
 - **Stays in sync while open**: emails you delete, move or read in Thunderbird update InboxPie right away, so you never act on a message that is already gone. When new mail arrives in a scanned folder, a reminder at the bottom left offers **Rescan**, which adds just those emails instead of scanning everything again.
 
 - **Today / Yesterday at a glance**: emails, unread, new senders, on your list, all others — switch to Yesterday to catch up on what you missed.

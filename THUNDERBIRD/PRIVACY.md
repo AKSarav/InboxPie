@@ -13,6 +13,7 @@ InboxPie reads message metadata needed to organize and visualize your mailbox:
 - Read/unread status
 - Tags, when Thunderbird exposes them
 - Message size, when Thunderbird exposes it
+- To and CC recipients, used only to tell whether a message was sent to you directly, you were CC'd, or it came another way (a list or BCC). Only that one word is kept; recipient lists are not stored or exported.
 
 InboxPie does not read or display full email body content.
 
