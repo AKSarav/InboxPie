@@ -114,6 +114,16 @@
           <span class="unread-switch-track"><span class="unread-switch-thumb"></span></span>
           <span class="unread-switch-label">Unread only (<span id="unreadOnlyCount">0</span>)</span>
         </label>
+        <span class="export-stat-sep">·</span>
+        <label class="sent-to-filter" title="Uses your addresses from Thunderbird's account settings. Aliases not added there count as Other.">
+          Sent to
+          <select id="sentToFilter" class="sent-to-select">
+            <option value="all">All</option>
+            <option value="to">To me</option>
+            <option value="cc">CC'd</option>
+            <option value="other">Other (lists, BCC)</option>
+          </select>
+        </label>
       </div>
       <div class="export-bar-actions">
         <span class="export-emails">Export emails as </span>
@@ -270,7 +280,7 @@
                 <section class="dp-section" id="dpList"></section>
                 <section class="dp-section" id="dpDayPie">
                   <div class="dp-card-head"><div class="dp-card-title"><span class="dp-card-icon">◔</span><h3 id="dpDayPieTitle">Pie of the day</h3></div></div>
-                  <p class="dp-hint">Inner ring: domains. Outer ring: senders.</p>
+                  <p class="dp-hint">Who emailed you, by number of emails.</p>
                   <div id="dpDayPieChart" class="dp-daypie"></div>
                   <div id="dpDayPieLegend" class="dp-daypie-legend"></div>
                 </section>
@@ -329,10 +339,23 @@
         </div>
         <div class="sunburst-layout">
           <div class="sunburst-container">
-            <button type="button" id="sunburstResetBtn" class="btn btn-secondary btn-small sunburst-reset-btn" title="Reset sunburst zoom">
-              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.1-5.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Reset Zoom
-            </button>
+            <div class="sunburst-toolbar">
+              <div class="dp-segment" role="tablist" aria-label="Which day to show">
+                <button type="button" class="dp-seg active" role="tab" data-pie-day="all">All</button>
+                <button type="button" class="dp-seg" role="tab" data-pie-day="0">Today</button>
+                <button type="button" class="dp-seg" role="tab" data-pie-day="1">Yesterday</button>
+              </div>
+              <span class="dp-date-wrap">
+                <button type="button" class="dp-icon-btn" id="pieDateBtn" title="Show a particular day" aria-label="Pick a day">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                </button>
+                <input type="date" id="pieDatePicker" class="dp-date-input" tabindex="-1" aria-hidden="true">
+              </span>
+              <button type="button" id="sunburstResetBtn" class="btn btn-secondary btn-small sunburst-reset-btn" title="Reset sunburst zoom">
+                <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.1-5.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Reset Zoom
+              </button>
+            </div>
             <div id="sunburstChart" class="chart-container sunburst-chart-host"></div>
             <div id="sunburstCenterStat" class="sunburst-center-stat"></div>
             <div class="sunburst-ring-label sunburst-ring-label-year">YEAR</div>

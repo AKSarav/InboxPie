@@ -54,6 +54,7 @@
    * bar, export, and selection (Browse checkboxes, chart-slice click-to-select) all read
    * through that one function, so this scopes everything downstream for free. */
   let unreadOnlyEnabled = false;
+  let sentToFilter = "all"; // "all" | "to" | "cc" | "other" — matches each record's addressedTo
 
   const PALETTE = [
     "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316",
@@ -137,6 +138,11 @@
 
     // Unread-only toggle — session-only (not persisted), since it's a transient "focus on
     // unread right now" view rather than a standing preference like privacy mode.
+    $("#sentToFilter").addEventListener("change", (e) => {
+      sentToFilter = e.target.value;
+      if (allMessages.length > 0) { updateStats(); switchView(currentView); }
+    });
+
     $("#unreadOnlyToggle").addEventListener("change", (e) => {
       unreadOnlyEnabled = e.target.checked;
       updateUnreadOnlyToggle();
@@ -270,6 +276,22 @@
       requestAnimationFrame(() => { tabsScrollRafPending = false; updateTabsScrollState(); });
     });
     window.addEventListener("resize", updateTabsScrollState);
+
+    // PieView day filter: All / Today / Yesterday / a picked day
+    document.querySelectorAll("[data-pie-day]").forEach((b) => b.addEventListener("click", () => {
+      setPieDay(b.dataset.pieDay === "all" ? null : dayStart(Date.now(), Number(b.dataset.pieDay)));
+    }));
+    $("#pieDateBtn").addEventListener("click", () => {
+      const picker = $("#pieDatePicker");
+      const t = new Date();
+      picker.max = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+      try { picker.showPicker(); } catch { picker.focus(); }
+    });
+    $("#pieDatePicker").addEventListener("change", (e) => {
+      if (!e.target.value) return;
+      const [y, mo, d] = e.target.value.split("-").map(Number);
+      setPieDay(new Date(y, mo - 1, d).getTime());
+    });
 
     // Sunburst zoom reset
     $("#sunburstResetBtn").addEventListener("click", () => {
@@ -574,12 +596,26 @@
     const countEl = $("#unreadOnlyCount");
     if (countEl) countEl.textContent = unreadCount.toLocaleString();
     input.checked = unreadOnlyEnabled;
+    updateSentToFilter();
     const label = input.closest(".unread-switch");
     if (label) {
       label.title = unreadOnlyEnabled
         ? "Showing unread emails only. Switch off to show all."
         : "Show only unread emails across every view.";
     }
+  }
+
+  /** Option labels carry counts from the folder-filtered pool, like the Unread only count. */
+  function updateSentToFilter() {
+    const select = $("#sentToFilter");
+    if (!select) return;
+    const counts = { to: 0, cc: 0, other: 0 };
+    for (const m of getFolderFilteredMessages()) if (m.addressedTo in counts) counts[m.addressedTo]++;
+    const labels = { all: "All", to: "To me", cc: "CC'd", other: "Other (lists, BCC)" };
+    for (const opt of select.options) {
+      opt.textContent = opt.value === "all" ? labels.all : `${labels[opt.value]} (${counts[opt.value].toLocaleString()})`;
+    }
+    select.value = sentToFilter;
   }
 
   function updateAccountSelectDisplay() {
@@ -1302,6 +1338,7 @@
   // ══════════════════════════════════════════
   function resetDashboard() {
     lastScan = null;
+    setPieDay(null, false);
     hideNewMailPopover();
     allMessages = [];
     selectedIds.clear();
@@ -1321,6 +1358,7 @@
     folderDropdownRendered = false;
     viewFilterFolderKeys.clear();
     unreadOnlyEnabled = false;
+    sentToFilter = "all";
     scannedFolderList = [];
     scanFolderList = [];
     selectedFolderKeys.clear();
@@ -1846,6 +1884,16 @@
   // ══════════════════════════════════════════
   //  SUNBURST CHART (ECharts, theme-aware)
   // ══════════════════════════════════════════
+  let pieDay = null; // local midnight of the day PieView is limited to; null = all scanned mail
+
+  function setPieDay(ms, render = true) {
+    pieDay = ms;
+    const daysAgo = ms == null ? "all" : String(Math.round((dayStart(Date.now(), 0) - ms) / 86400000));
+    document.querySelectorAll("[data-pie-day]").forEach((b) => b.classList.toggle("active", b.dataset.pieDay === daysAgo));
+    $("#pieDateBtn").classList.toggle("active", ms != null && daysAgo !== "0" && daysAgo !== "1");
+    if (render) renderSunburst();
+  }
+
   function renderSunburst() {
     const chartHost = $("#sunburstChart");
     const centerStat = $("#sunburstCenterStat");
@@ -1854,10 +1902,13 @@
     sunburstDetailState = null;
     if (!chartHost) return;
 
-    const msgs = getFilteredMessages();
+    const msgs = pieDay == null ? getFilteredMessages() : getFilteredMessages().filter((m) => {
+      const t = new Date(m.date).getTime();
+      return t >= pieDay && t < dayStart(pieDay, -1);
+    });
     const total = msgs.length;
     if (total === 0) {
-      setSafeHtml(chartHost, '<div class="insight-empty">No messages</div>');
+      setSafeHtml(chartHost, `<div class="insight-empty">${pieDay == null ? "No messages" : `No email on ${escHtml(new Date(pieDay).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }))}`}</div>`);
       if (centerStat) clearElement(centerStat);
       clearElement(legend);
       return;
@@ -3519,12 +3570,19 @@
     return m.senderName && m.senderName !== m.senderEmail.split("@")[0] ? m.senderName : displayEmail(m.senderEmail);
   }
 
+  /** Quiet tag for mail that wasn't addressed to you directly; direct mail gets none. */
+  function dpTag(m) {
+    if (m.addressedTo === "cc") return '<span class="dp-tag" title="You were CC\'d">CC</span>';
+    if (m.addressedTo === "other") return '<span class="dp-tag" title="Not addressed to you: a list, BCC or an alias">Other</span>';
+    return "";
+  }
+
   function dpMessageRow(m) {
     return `
       <div class="dp-row ${m.read ? "" : "dp-unread"}" data-open-message="${escAttr(String(m.id))}" title="Open in Thunderbird">
         ${dpAvatar(m.senderName, m.senderEmail)}
         <div class="dp-row-main">
-          <div class="dp-row-top"><span class="dp-sender">${escHtml(dpSenderLabel(m))}</span><span class="dp-time">${escHtml(dpTime(m.date))}</span></div>
+          <div class="dp-row-top"><span class="dp-sender">${escHtml(dpSenderLabel(m))}</span>${dpTag(m)}<span class="dp-time">${escHtml(dpTime(m.date))}</span></div>
           <div class="dp-subject">${escHtml(m.subject)}</div>
         </div>
         <div class="dp-row-actions">
@@ -3565,6 +3623,12 @@
       </div>`;
   }
 
+  function dpSplit(msgs) {
+    const n = (k) => msgs.filter((m) => m.addressedTo === k).length;
+    const to = n("to"), cc = n("cc"), other = n("other");
+    return to + cc + other ? ` · ${to} to you, ${cc} CC'd, ${other} other` : "";
+  }
+
   function drawDailyPie() {
     const yesterday = dpPage === "yesterday";
     const picked = dpPage === "date";
@@ -3584,7 +3648,7 @@
     const s = dp.stats;
 
     $("#dpSummary").textContent = s.total
-      ? `${s.total.toLocaleString()} email${s.total === 1 ? "" : "s"} ${daysAgo ? onDay : "so far today"} — ${s.unread} unread.`
+      ? `${s.total.toLocaleString()} email${s.total === 1 ? "" : "s"} ${daysAgo ? onDay : "so far today"} — ${s.unread} unread${dpSplit(dp.today)}.`
       : daysAgo ? `No email ${onDay}.` : "No email yet today. Enjoy the quiet.";
 
     const listMsgIds = new Set(todayList.filter((i) => !i.done && i.messageId != null).map((i) => i.messageId));
@@ -3641,7 +3705,7 @@
         <div class="dp-row" ${many ? `data-dp-others-toggle="${escAttr(g.senderEmail)}" title="${open ? "Hide" : "Show"} these ${g.messages.length} emails"` : `data-open-message="${escAttr(String(g.messages[0].id))}" title="Open in Thunderbird"`}>
           ${dpAvatar(g.senderName, g.senderEmail)}
           <div class="dp-row-main">
-            <div class="dp-row-top"><span class="dp-sender">${escHtml(displayEmail(g.senderEmail))}</span><span class="dp-time">${many ? `${g.messages.length}× ${open ? "▴" : "▾"}` : escHtml(dpTime(g.messages[0].date))}</span></div>
+            <div class="dp-row-top"><span class="dp-sender">${escHtml(displayEmail(g.senderEmail))}</span>${many ? "" : dpTag(g.messages[0])}<span class="dp-time">${many ? `${g.messages.length}× ${open ? "▴" : "▾"}` : escHtml(dpTime(g.messages[0].date))}</span></div>
             <div class="dp-subject">${escHtml(g.messages[0].subject)}</div>
           </div>
           <div class="dp-row-actions dp-row-actions-always">
@@ -3654,18 +3718,13 @@
     renderPrioritySettings();
   }
 
-  /** Compact PieView for one day: domain (inner) → sender (outer). */
+  /** Compact pie for one day: emails per sender, top 10 plus Other. */
   function drawDayPie(msgs) {
-    const byDomain = {};
-    for (const m of msgs) ((byDomain[m.domain] ||= {})[m.senderEmail] ||= []).push(m);
-    const domains = Object.entries(byDomain)
-      .map(([domain, senders]) => ({ domain, senders, n: Object.values(senders).reduce((t, a) => t + a.length, 0) }))
-      .sort((a, b) => b.n - a.n);
-    const data = domains.slice(0, 10).map((d, i) => ({
-      name: displayDomain(d.domain), value: d.n, itemStyle: { color: colorFor(i) },
-      children: Object.entries(d.senders).map(([email, a]) => ({ name: displayEmail(email), value: a.length })),
-    }));
-    const rest = domains.slice(10).reduce((t, d) => t + d.n, 0);
+    const bySender = {};
+    for (const m of msgs) bySender[m.senderEmail] = (bySender[m.senderEmail] || 0) + 1;
+    const senders = Object.entries(bySender).sort((a, b) => b[1] - a[1]);
+    const data = senders.slice(0, 10).map(([email, n], i) => ({ name: displayEmail(email), value: n, itemStyle: { color: colorFor(i) } }));
+    const rest = senders.slice(10).reduce((t, [, n]) => t + n, 0);
     if (rest) data.push({ name: "Other", value: rest, itemStyle: { color: cssVar("--text-muted"), opacity: 0.5 } });
     setSafeHtml($("#dpDayPieLegend"), data.map((d) => `
       <div class="chart-legend-item">
@@ -3678,10 +3737,9 @@
       title: msgs.length ? undefined : { text: "No email", left: "center", top: "middle", textStyle: { color: cssVar("--text-muted"), fontSize: 13, fontWeight: "normal" } },
       tooltip: { formatter: (p) => `${escHtml(p.name)}: ${p.value.toLocaleString()} email${p.value === 1 ? "" : "s"}` },
       series: [{
-        type: "sunburst", data, radius: ["18%", "95%"], sort: null, nodeClick: false,
+        type: "pie", data, radius: ["35%", "92%"],
         label: { show: false },
         itemStyle: { borderColor: cssVar("--bg-card"), borderWidth: 1 },
-        levels: [{}, { r0: "18%", r: "60%" }, { r0: "60%", r: "95%", itemStyle: { opacity: 0.75 } }],
       }],
     });
   }
@@ -4403,9 +4461,9 @@
   // ══════════════════════════════════════════
   function exportCSV() {
     const msgs = getFilteredMessages();
-    const header = "Sender Email,Sender Name,Domain,Subject,Date,Year,Month,Read,Folder,Account\n";
+    const header = "Sender Email,Sender Name,Domain,Subject,Date,Year,Month,Read,Folder,Account,Addressed To\n";
     const rows = msgs.map((m) =>
-      [m.senderEmail, m.senderName, m.domain, `"${(m.subject || '').replace(/"/g, '""')}"`, m.date, m.year, m.monthName, m.read, m.folder, m.account].join(",")
+      [m.senderEmail, m.senderName, m.domain, `"${(m.subject || '').replace(/"/g, '""')}"`, m.date, m.year, m.monthName, m.read, m.folder, m.account, m.addressedTo || ""].join(",")
     ).join("\n");
     downloadFile(header + rows, "mail-audit-report.csv", "text/csv");
   }
@@ -4418,6 +4476,8 @@
       domain: msgs[0].domain,
       count: msgs.length,
       unread: msgs.filter((m) => !m.read).length,
+      to_me: msgs.filter((m) => m.addressedTo === "to").length,
+      cc: msgs.filter((m) => m.addressedTo === "cc").length,
       oldest: msgs.reduce((a, m) => (new Date(m.date) < new Date(a.date) ? m : a)).date,
       newest: msgs.reduce((a, m) => (new Date(m.date) > new Date(a.date) ? m : a)).date,
     })).sort((a, b) => b.count - a.count);
@@ -4430,7 +4490,7 @@
       alert("No selected messages to export.");
       return;
     }
-    const header = "Subject,Sender Name,Sender Email,Domain,Date,Size (bytes),Read,Folder,Account\n";
+    const header = "Subject,Sender Name,Sender Email,Domain,Date,Size (bytes),Read,Folder,Account,Addressed To\n";
     const rows = selected.map((m) =>
       [
         `"${(m.subject || '').replace(/"/g, '""')}"`,
@@ -4442,6 +4502,7 @@
         m.read ? "Yes" : "No",
         `"${(m.folder || '').replace(/"/g, '""')}"`,
         `"${(m.account || "").replace(/"/g, '""')}"`,
+        m.addressedTo || "",
       ].join(",")
     ).join("\n");
     const timestamp = new Date().toISOString().slice(0, 10);
@@ -4514,8 +4575,10 @@
    * through, so the unread-only toggle scopes all of them without touching that call site.
    */
   function getFilteredMessages() {
-    const base = getFolderFilteredMessages();
-    return unreadOnlyEnabled ? base.filter((m) => !m.read) : base;
+    let msgs = getFolderFilteredMessages();
+    if (unreadOnlyEnabled) msgs = msgs.filter((m) => !m.read);
+    if (sentToFilter !== "all") msgs = msgs.filter((m) => m.addressedTo === sentToFilter);
+    return msgs;
   }
 
   function clearElement(el) {

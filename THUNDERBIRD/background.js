@@ -62,6 +62,7 @@ async function fetchAllMail(options) {
     : accounts;
 
   const hasDateRange = dateFrom != null || dateTo != null;
+  const mine = myAddresses(accounts);
 
   const allMessages = [];
   let totalProcessed = 0;
@@ -85,13 +86,14 @@ async function fetchAllMail(options) {
         // just a smaller kept set.
         let page = hasDateRange
           ? await browser.messages.query({
-              folder,
+              // TB 121+ wants folderId (`folder` is deprecated and fails on newer builds); 115 has no folder.id.
+              ...(folder.id ? { folderId: folder.id } : { folder }),
               fromDate: dateFrom != null ? new Date(dateFrom) : undefined,
               toDate: dateTo != null ? new Date(dateTo) : undefined,
               autoPaginationTimeout: 0,
             })
           : await browser.messages.list(folder);
-        allMessages.push(...page.messages.map(m => extractMessageData(m, account, folder)));
+        allMessages.push(...page.messages.map(m => extractMessageData(m, account, folder, mine)));
         totalProcessed += page.messages.length;
 
         while (page.id) {
@@ -102,7 +104,7 @@ async function fetchAllMail(options) {
           // to call a since-removed inDateRange() helper, which threw a ReferenceError on
           // the very first continueList() call and silently truncated every scan to one
           // page (~100 messages), caught by the catch block below as a console warning.
-          allMessages.push(...page.messages.map(m => extractMessageData(m, account, folder)));
+          allMessages.push(...page.messages.map(m => extractMessageData(m, account, folder, mine)));
           totalProcessed += page.messages.length;
 
           browser.runtime.sendMessage({
@@ -142,7 +144,12 @@ function flattenFolders(folders, filterTypes) {
   return result;
 }
 
-function extractMessageData(msg, account, folder) {
+/** Every address the user sends from, across all accounts (from their Thunderbird identities). */
+function myAddresses(accounts) {
+  return new Set(accounts.flatMap((a) => (a.identities || []).map((i) => (i.email || "").toLowerCase())).filter(Boolean));
+}
+
+function extractMessageData(msg, account, folder, mine) {
   const date = new Date(msg.date);
   // Requires <...> to capture a display-name/email split; a bare address with no angle
   // brackets (msg.author === "john@example.com", no quoting) falls through to treating the
@@ -173,7 +180,9 @@ function extractMessageData(msg, account, folder) {
     account: account.name,
     accountId: account.id,
     tags: msg.tags || [],
-    size: msg.size || 0
+    size: msg.size || 0,
+    // Only this one word is kept; the recipient lists themselves are never stored.
+    addressedTo: addressedTo(msg, mine),
   };
 }
 
@@ -483,8 +492,10 @@ async function deleteMessages(messageIds) {
 
 /** New-mail headers from the dashboard's live sync → the same records a scan returns. */
 async function recordsForNewMail(folder, messages) {
-  const account = await browser.accounts.get(folder.accountId);
-  const records = messages.map((m) => extractMessageData(m, account, folder));
+  const accounts = await browser.accounts.list();
+  const account = accounts.find((a) => a.id === folder.accountId);
+  const mine = myAddresses(accounts);
+  const records = messages.map((m) => extractMessageData(m, account, folder, mine));
   await rememberSenders(records);
   return records;
 }
