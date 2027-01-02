@@ -212,7 +212,7 @@ Do not include development notes, old prototype files, screenshots, or unrelated
 
 ## Open Source ❤️
 
-InboxPie is available as open source under the MIT License. See the [LICENSE](LICENSE) file for details.
+InboxPie is open source under the GNU General Public License v3.0 or later. See the [LICENSE](LICENSE) file for details. Versions up to 1.0.6 were released under the MIT License. The InboxPie name and logo are covered by [TRADEMARKS.md](../TRADEMARKS.md).
 
 ## Creator and Contact
 

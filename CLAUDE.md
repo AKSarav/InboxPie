@@ -4,17 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**InboxPie** is a privacy-first email inbox analysis tool with two independent products in
+**InboxPie** is a privacy-first email inbox analysis tool with three independent products in
 this repository:
 
 1. **CLI** (Python) — Command-line scanner for Apple Mail metadata (Envelope Index + `.emlx` fallback), generates HTML/CSV/JSON/terminal reports
 2. **Thunderbird Extension** (JavaScript/WebExtension) — Interactive dashboard inside Thunderbird; shows PieView, sender/domain/size/timeline views, selection + bulk move/trash
+3. **Desktop app** (`app/`, Electron + TypeScript, Mac and Windows) — IMAP only; the Thunderbird dashboard plus AgentChat
+   (questions over your mail with a local or cloud model) and Deep search. **See [app/CLAUDE.md](app/CLAUDE.md)** for its
+   setup, architecture and rules.
 
-Both read **metadata only** (sender, subject, date, folder, read status, size) — never message bodies. No cloud, no telemetry, no data leaving the device.
+The CLI and the add-on read **metadata only** (sender, subject, date, folder, read status, size) — never message bodies.
+The desktop app also stores email text locally for search, and sends at most 300 characters per email to a cloud AI
+model the user configured. No telemetry anywhere.
 
-Note: an Electron desktop app (with an LLM-based email analysis agent) previously lived in
-this repo under `app/`. It has been spun out into a separate, paid project and is no longer
-part of this codebase — do not reference `app/` paths or Electron tooling for this repo.
+`website/` is inboxpie.com (Vite + React), including the user docs at `/docs` (`website/src/docs/*.md`) and the
+app's update feed (`website/public/updates.json`).
 
 ---
 
@@ -130,8 +134,7 @@ CLI scans require **Full Disk Access** for the host application (Terminal/Cursor
 - Run one test: `pytest tests/test_scan.py::test_envelope_index_parser`
 
 ### Thunderbird
-- Pure logic (DailyPie / Trends): `node --test "THUNDERBIRD/tests/*.test.js"` (node:test, no deps)
-- UI verified manually via `about:debugging`
+- No automated tests; UI verified manually via `about:debugging`
 - Test checklist in `THUNDERBIRD/RELEASE_CHECKLIST.md`
 
 ---

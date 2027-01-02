@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InboxPie — Email Analytics & Cleanup</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ambient background orbs (matches inboxpie.com aesthetic) -->
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 1: ONBOARDING (first launch only)
+       ══════════════════════════════════════════ -->
+  <div id="onboardingScreen" class="screen">
+    <div class="onboarding-content">
+      <div class="onboarding-logo-wrap">
+        <svg class="onboarding-rings" viewBox="0 0 240 240" aria-hidden="true">
+          <circle cx="120" cy="120" r="100" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="5,8"/>
+          <circle cx="120" cy="120" r="72"  fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3,6" opacity="0.6"/>
+          <circle cx="120" cy="120" r="44"  fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2,5" opacity="0.4"/>
+        </svg>
+        <img src="assets/InboxPieLogo.png" alt="InboxPie" class="onboarding-logo" width="80" height="80">
+      </div>
+      <h1 class="onboarding-title">InboxPie</h1>
+      <p class="onboarding-tagline">Email Analytics &amp; Intelligence</p>
+      <div class="onboarding-loader">
+        <div class="onboarding-loader-fill"></div>
+      </div>
+      <p class="onboarding-note">Stored on your Mac &middot; scans metadata only &middot; email text is read only when you open it</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 2: ACCOUNT SELECTION (2 steps)
+       ══════════════════════════════════════════ -->
+  <div id="accountScreen" class="screen provider-step-active">
+    <div class="account-picker-wrap">
+      <div class="account-picker">
+
+        <!-- ── Header (always visible) ── -->
+        <div class="account-picker-header">
+          <img src="assets/InboxPieLogo.png" alt="InboxPie" width="52" height="52" class="account-picker-logo">
+          <h2 class="account-picker-title" id="accountPickerTitle">Connect your email</h2>
+          <p class="account-picker-sub" id="accountPickerSub">Choose your email app to get started</p>
+        </div>
+
+        <!-- ── Step 1: Choose mail client ── -->
+        <div id="providerStep" class="provider-step">
+
+          <!-- The accounts the user already has. Shown when they land here to pick one
+               (a reset leaves the app with no active account); hidden when they came
+               here to ADD one, because then they have already said what they want. -->
+          <div id="existingAccountsBlock" style="display:none">
+            <div class="provider-group-label" id="existingAccountsLabel">Your accounts</div>
+            <div id="accountListLoading" class="account-list-loading" style="display:none">
+              <div class="account-loading-track"><div class="account-loading-fill"></div></div>
+              <p class="account-loading-label">Looking for your accounts&hellip;</p>
+            </div>
+            <div class="provider-card-grid provider-card-grid-single" id="accountListCards"></div>
+          </div>
+
+          <!-- Shown above the tiles only when there are accounts to choose from. -->
+          <div class="provider-group-label provider-group-label-spaced" id="addAccountLabel" style="display:none">Add a new account</div>
+
+          <!-- Logo tiles, no text: the name and what it does are in each tile's tooltip / accessible name. -->
+          <div class="provider-tile-row">
+            <button id="imapGoogleBtn" class="provider-tile" type="button" title="Google — connects to Gmail with an app password" aria-label="Google">
+              <div class="provider-card-icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="56" height="56">
+                  <rect width="48" height="48" rx="11" fill="white" stroke="#e3e6ec" stroke-width="1"/>
+                  <path fill="#4285F4" d="M44.5 24.3c0-1.6-.15-3.1-.42-4.6H24v8.7h11.5c-.5 2.7-2 4.9-4.3 6.5v5.3h6.9c4-3.7 6.3-9.1 6.3-15.9z"/>
+                  <path fill="#34A853" d="M24 45c5.8 0 10.7-1.9 14.3-5.2l-6.9-5.3c-1.9 1.3-4.4 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.7v5.5C8.3 40.3 15.5 45 24 45z"/>
+                  <path fill="#FBBC05" d="M11.8 27.6c-.45-1.3-.7-2.7-.7-4.1s.25-2.8.7-4.1v-5.5H4.7C3.2 16.8 2.3 20.3 2.3 24s.9 7.2 2.4 10.1l7.1-5.5z"/>
+                  <path fill="#EA4335" d="M24 10.9c3.15 0 5.98 1.08 8.2 3.2l6.1-6.1C34.7 4.7 29.8 2.8 24 2.8 15.5 2.8 8.3 7.5 4.7 14.4l7.1 5.5c1.7-5.2 6.5-9 12.2-9z"/>
+                </svg>
+              </div>
+            </button>
+            <button id="imapMicrosoftBtn" class="provider-tile" type="button" title="Microsoft — connects to a personal Outlook.com account" aria-label="Microsoft">
+              <div class="provider-card-icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="56" height="56">
+                  <rect width="48" height="48" rx="11" fill="white" stroke="#e3e6ec" stroke-width="1"/>
+                  <rect x="9"  y="9"  width="13.5" height="13.5" fill="#F25022"/>
+                  <rect x="25.5" y="9"  width="13.5" height="13.5" fill="#7FBA00"/>
+                  <rect x="9"  y="25.5" width="13.5" height="13.5" fill="#00A4EF"/>
+                  <rect x="25.5" y="25.5" width="13.5" height="13.5" fill="#FFB900"/>
+                </svg>
+              </div>
+            </button>
+          </div>
+
+          <button id="imapCustomBtn" class="provider-custom-link" type="button">
+            Connect a custom IMAP server
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+          </button>
+          <p class="provider-custom-link-sub">iCloud, Yahoo, Fastmail, Proton Bridge &amp; any other IMAP server</p>
+
+          <div class="provider-step-footer">
+            <p class="account-privacy-note">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1L2 4v4c0 3.3 2.4 6.4 6 7 3.6-.6 6-3.7 6-7V4L8 1z"/></svg>
+              Desktop app &middot; scans metadata only &middot; email text is read only when you open it
+            </p>
+          </div>
+        </div>
+
+        <!-- ── IMAP setup: preset → instructions → credentials → result ── -->
+        <div id="imapStep" style="display:none">
+
+          <!-- Sub-panel 1: provider-specific app-password instructions (entry point — no selection grid, each provider row on the previous screen jumps straight here) -->
+          <div id="imapInstructionsPanel">
+            <div class="account-step-nav">
+              <button id="imapBackToInstructionsProviders" class="btn-back" type="button">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L4 8l6 5"/></svg>
+                Back
+              </button>
+            </div>
+            <h3 id="imapInstructionsTitle" class="imap-panel-title"></h3>
+            <ol id="imapInstructionsList" class="imap-instructions-list"></ol>
+            <a id="imapAppPasswordLink" href="#" class="btn btn-secondary imap-app-password-link" style="display:none" target="_blank" rel="noopener">
+              Open app password page
+            </a>
+            <div class="account-picker-footer">
+              <button id="imapInstructionsNext" class="btn btn-primary btn-full" type="button">Continue</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel 3: email + password -->
+          <div id="imapCredsPanel" style="display:none">
+            <div class="account-step-nav">
+              <button id="imapBackToInstructions" class="btn-back" type="button">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L4 8l6 5"/></svg>
+                Back
+              </button>
+            </div>
+            <h3 id="imapCredsTitle" class="imap-panel-title"></h3>
+
+            <label class="imap-field-label" for="imapEmailInput">Email address</label>
+            <input id="imapEmailInput" class="imap-text-input" type="email" autocomplete="username" placeholder="you@example.com">
+
+            <label class="imap-field-label" for="imapPasswordInput">Password</label>
+            <div class="imap-password-row">
+              <input id="imapPasswordInput" class="imap-text-input" type="password" autocomplete="current-password">
+              <button id="imapPasswordToggle" class="imap-password-toggle" type="button" title="Show password">&#128065;</button>
+            </div>
+
+            <!-- Custom server fields, shown only for the "custom" preset -->
+            <div id="imapCustomFields" style="display:none">
+              <label class="imap-field-label" for="imapHostInput">IMAP server</label>
+              <input id="imapHostInput" class="imap-text-input" type="text" placeholder="imap.example.com">
+              <label class="imap-field-label" for="imapPortInput">Port</label>
+              <input id="imapPortInput" class="imap-text-input" type="number" value="993" style="max-width:120px">
+            </div>
+
+            <p class="account-privacy-note imap-privacy-note">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1L2 4v4c0 3.3 2.4 6.4 6 7 3.6-.6 6-3.7 6-7V4L8 1z"/></svg>
+              Stored only in macOS Keychain on this Mac. InboxPie has no servers and never sends it anywhere.
+            </p>
+
+            <div id="imapCredsError" class="account-error" style="display:none"></div>
+
+            <div class="account-picker-footer">
+              <button id="imapTestConnectBtn" class="btn btn-primary btn-full" type="button">Test &amp; Connect</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel 4: testing spinner -->
+          <div id="imapTestingPanel" style="display:none">
+            <div class="account-loading imap-testing-loading">
+              <svg class="account-loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+              <span id="imapTestingLabel">Connecting&hellip;</span>
+            </div>
+          </div>
+
+          <!-- Sub-panel 5: Microsoft device-code sign-in (used instead of the password
+               panel for the Microsoft card, only once a client ID is configured — see
+               shared/constants.ts) -->
+          <div id="imapMsDeviceCodePanel" style="display:none">
+            <div class="account-step-nav">
+              <button id="imapMsBackToInstructions" class="btn-back" type="button">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L4 8l6 5"/></svg>
+                Cancel
+              </button>
+            </div>
+            <h3 class="imap-panel-title">Sign in with Microsoft</h3>
+
+            <div id="imapMsWaiting" class="imap-ms-waiting">
+              <svg class="account-loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+              <span>Preparing sign-in&hellip;</span>
+            </div>
+
+            <div id="imapMsCodeBlock" class="imap-ms-code-block" style="display:none">
+              <p class="imap-ms-step">1. Go to <strong id="imapMsVerificationUri">microsoft.com/devicelogin</strong></p>
+              <p class="imap-ms-step">2. Enter this code:</p>
+              <div class="imap-ms-code-row">
+                <span id="imapMsUserCode" class="imap-ms-code"></span>
+                <button id="imapMsCopyCode" class="imap-ms-copy-btn" type="button" title="Copy code">Copy</button>
+              </div>
+              <a id="imapMsOpenLink" href="#" class="btn btn-secondary imap-app-password-link" target="_blank" rel="noopener">
+                Open microsoft.com/devicelogin
+              </a>
+              <p class="imap-ms-waiting-note">
+                <svg class="account-loading-spinner imap-ms-waiting-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                </svg>
+                Waiting for you to finish signing in&hellip;
+              </p>
+            </div>
+
+            <div id="imapMsError" class="account-error" style="display:none"></div>
+          </div>
+
+        </div>
+
+        <!-- ── Step 2: Choose one of the connected accounts ── -->
+        <div id="accountStep" style="display:none">
+          <div class="account-step-nav">
+            <button id="backToProviders" class="btn-back" type="button">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L4 8l6 5"/></svg>
+              Back
+            </button>
+            <div class="account-step-provider" id="accountStepProviderBadge">
+              <!-- updated dynamically by showAccountStep() in shell.js -->
+            </div>
+            <!-- Mask toggle: emails hidden by default -->
+            <button id="accountMaskToggle" class="account-mask-btn" type="button" title="Emails are masked for privacy. Click to reveal.">
+              <svg id="maskIconOff" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg id="maskIconOn" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+
+          <div id="accountCardList" class="account-card-list">
+            <div class="account-loading">
+              <svg class="account-loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+              Loading accounts&hellip;
+            </div>
+          </div>
+
+          <div class="account-picker-footer">
+            <button id="accountContinueBtn" class="btn btn-primary btn-full" disabled>
+              Select Folders
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h10M12 7l3 3-3 3"/></svg>
+            </button>
+            <p class="account-privacy-note">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1L2 4v4c0 3.3 2.4 6.4 6 7 3.6-.6 6-3.7 6-7V4L8 1z"/></svg>
+              Desktop app &middot; scans metadata only &middot; email text is read only when you open it
+            </p>
+          </div>
+        </div>
+
+        <!-- ── Step 3: Select folders to scan ── -->
+        <div id="folderStep" style="display:none">
+          <div class="account-step-nav">
+            <button id="backToAccounts" class="btn-back" type="button">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L4 8l6 5"/></svg>
+              Back
+            </button>
+            <span class="folder-step-title">Select Folders</span>
+            <span id="folderStepAccountChip" class="folder-step-account-chip"></span>
+            <div class="folder-step-quick">
+              <button id="wizardFolderSelectAll"   class="folder-quick-btn" type="button">All</button>
+              <button id="wizardFolderSelectInbox" class="folder-quick-btn" type="button">Inbox</button>
+              <button id="wizardFolderSelectNone"  class="folder-quick-btn" type="button">None</button>
+            </div>
+          </div>
+
+          <div id="folderCheckList" class="folder-check-list">
+            <div class="account-loading">
+              <svg class="account-loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+              Loading folders&hellip;
+            </div>
+          </div>
+
+          <div class="account-picker-footer">
+            <!-- Privacy note: left side in full-screen mode -->
+            <p class="account-privacy-note">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1L2 4v4c0 3.3 2.4 6.4 6 7 3.6-.6 6-3.7 6-7V4L8 1z"/></svg>
+              Desktop app &middot;  &middot; reading mode in Settings
+            </p>
+            <!-- Scan CTA: right side, icon on the RIGHT of the label -->
+            <button id="startScanBtn" class="btn btn-primary" disabled>
+              <span id="startScanLabel">Start Scan</span>
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="9" r="6"/>
+                <line x1="15" y1="15" x2="19" y2="19"/>
+                <line x1="9" y1="6" x2="9" y2="12"/>
+                <line x1="6" y1="9" x2="12" y2="9"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 3: APP SHELL (left nav + content)
+       ══════════════════════════════════════════ -->
+  <div id="appShell" class="screen app-shell">
+
+    <!-- ── LEFT NAVIGATION ── -->
+    <nav id="leftNav" class="left-nav">
+
+      <div class="nav-brand">
+        <img src="assets/InboxPieLogo.png" alt="InboxPie" class="nav-brand-logo" width="32" height="32">
+        <span class="nav-brand-name">InboxPie</span>
+        <button id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Toggle sidebar">
+          <svg class="toggle-icon-collapse" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="13 4 7 10 13 16"></polyline>
+          </svg>
+          <svg class="toggle-icon-expand" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polyline points="7 4 13 10 7 16"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Analytics: shown after first scan -->
+      <div class="nav-section" id="navAnalytics" style="display:none">
+        <div class="nav-section-label">Analytics</div>
+        <button class="tab nav-item" data-view="dailypie" data-label="DailyPie">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/>
+          </svg>
+          DailyPie
+        </button>
+        <button class="tab nav-item" data-view="trends" data-label="Trends">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 14l4.5-4.5 3 3 7-7"/><path d="M12.5 5.5h4.5V10"/>
+          </svg>
+          Trends
+        </button>
+        <button class="tab nav-item" data-view="sunburst" data-label="PieView">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7"/><path d="M10 3v7l5 5"/>
+          </svg>
+          PieView
+        </button>
+        <button class="tab nav-item" data-view="sender" data-label="By Sender">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="7" r="3"/><path d="M4.5 17c.8-3.2 2.7-5 5.5-5s4.7 1.8 5.5 5"/>
+          </svg>
+          By Sender
+        </button>
+        <button class="tab nav-item" data-view="domain" data-label="By Domain">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2.2 3 4.5 3 7s-1 4.8-3 7M10 3c-2 2.2-3 4.5-3 7s1 4.8 3 7"/>
+          </svg>
+          By Domain
+        </button>
+        <button class="tab nav-item" data-view="size" data-label="By Size">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6.5c0-1.7 2.7-3 6-3s6 1.3 6 3-2.7 3-6 3-6-1.3-6-3z"/><path d="M4 6.5v7c0 1.7 2.7 3 6 3s6-1.3 6-3v-7M4 10c0 1.7 2.7 3 6 3s6-1.3 6-3"/>
+          </svg>
+          By Size
+        </button>
+        <button class="tab nav-item" data-view="timeline" data-label="Timeline">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>
+          </svg>
+          Timeline
+        </button>
+        <button class="tab nav-item" data-view="categories" data-label="By Category">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/>
+            <rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>
+          </svg>
+          By Category
+        </button>
+        <button class="tab nav-item" data-view="subscriptions" data-label="Subscriptions">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h12v9a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/><path d="M8 17h4M10 13v4M2 4h16"/>
+          </svg>
+          Subscriptions
+        </button>
+        <button class="tab nav-item" data-view="contacts" data-label="Contacts">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="2.5" width="13" height="15" rx="2"/><circle cx="10" cy="8.5" r="2.4"/><path d="M6.5 14.5c.6-1.9 2-2.9 3.5-2.9s2.9 1 3.5 2.9"/>
+          </svg>
+          Contacts
+        </button>
+        <button class="tab nav-item" data-view="galaxy" data-label="Galaxy" style="display:none">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="2.2"/><ellipse cx="10" cy="10" rx="7.5" ry="3.2" transform="rotate(-30 10 10)"/><circle cx="16" cy="5" r="0.9"/><circle cx="4" cy="15.5" r="0.9"/>
+          </svg>
+          Galaxy
+        </button>
+        <button class="tab nav-item" data-view="deepsearch" data-label="Deep search">
+          <svg class="nav-item-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.5l1.8 4.7 4.7 1.8-4.7 1.8L10 16.5l-1.8-4.7L3.5 10l4.7-1.8z"/>
+            <path d="M18 14.5l.8 2 2 .7-2 .8-.8 2-.8-2-2-.8 2-.7z"/>
+          </svg>
+          Deep search
+        </button>
+        <button class="tab nav-item" data-view="browse" data-label="Browse">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="9" r="6"/><path d="M17 17l-4.3-4.3"/>
+          </svg>
+          Browse
+        </button>
+      </div>
+
+      <!-- Intelligence: AgentChat — shown after scan -->
+      <div class="nav-section" id="navIntelligence" style="display:none">
+        <div class="nav-section-label">Intelligence <span class="nav-beta-tag">Beta</span></div>
+        <button class="tab nav-item" data-view="smartsearch" data-label="AgentChat">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Agent brain circuit + chat bubble -->
+            <path d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6l-3 3V5z"/>
+            <circle cx="7.5" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="10"  cy="8.5" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12.5" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          AgentChat
+        </button>
+        <button class="tab nav-item" data-view="agents" data-label="Agents" style="display:none">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Agent hub: a lead persona with two teammates -->
+            <circle cx="10" cy="6.5" r="2.5"/><path d="M5.8 15c.5-2.4 2.1-3.7 4.2-3.7s3.7 1.3 4.2 3.7"/>
+            <circle cx="3.6" cy="9" r="1.6"/><path d="M1.5 14.2c.2-1.5 1-2.4 2.2-2.6"/>
+            <circle cx="16.4" cy="9" r="1.6"/><path d="M18.5 14.2c-.2-1.5-1-2.4-2.2-2.6"/>
+          </svg>
+          Agents
+        </button>
+      </div>
+
+      <div class="nav-spacer"></div>
+
+      <!-- Settings — always accessible -->
+      <div class="nav-section" id="navAISettings">
+        <div class="nav-section-label">App</div>
+        <button class="tab nav-item" data-view="activity" data-label="Activity">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7"/>
+            <path d="M10 6v4l2.5 2"/>
+          </svg>
+          Activity
+        </button>
+        <button class="tab nav-item" data-view="accounts" data-label="Accounts" id="navAccountsBtn">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="14" height="10" rx="2"/>
+            <path d="M3 6.5l6.3 4.2a1.4 1.4 0 0 0 1.4 0L17 6.5"/>
+          </svg>
+          Accounts
+        </button>
+        <button class="tab nav-item" data-view="aisettings" data-label="Settings" id="navAISettingsBtn">
+          <svg class="nav-item-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="3"/>
+            <path d="M10 2.5v1.2M10 16.3v1.2M2.5 10h1.2M16.3 10h1.2M4.7 4.7l.85.85M14.45 14.45l.85.85M4.7 15.3l.85-.85M14.45 5.55l.85-.85"/>
+          </svg>
+          Settings
+        </button>
+      </div>
+
+      <!-- Nav footer utility buttons -->
+      <div class="nav-footer">
+        <div id="navAccountSwitcher" class="nav-account-switcher">
+          <button id="navProviderBadge" class="nav-provider-badge" type="button" title="Switch account" aria-haspopup="true" aria-expanded="false"></button>
+          <div id="navAccountMenu" class="nav-account-menu" style="display:none;"></div>
+        </div>
+        <button id="privacyToggle" class="privacy-toggle nav-footer-btn" title="Toggle email masking for privacy">
+          <svg class="privacy-icon privacy-icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
+          <svg class="privacy-icon privacy-icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2-3 5.5-5 9-5s7 2 9 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M3 12c2 3 5.5 5 9 5s7-2 9-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+        </button>
+        <button id="themeToggle" class="theme-toggle nav-footer-btn" title="Toggle theme">&#9728;</button>
+        <!-- Sync, not reset: checking the server for new mail is a normal thing to want.
+             The destructive "reset this account" lives in Settings → Factory settings. -->
+        <button id="syncBtn" class="nav-footer-btn sync-btn" title="Check for new mail" aria-label="Sync now — check the mail server for new messages">
+          <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <path d="M20.5 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── CONTENT AREA ── -->
+    <div id="app" class="content-area">
+
+      <!-- Analytics header: page title, scan controls, export, headline numbers.
+           (Hidden on the full-page views — Browse, AgentChat, … — which carry their own headers.) -->
+      <div id="anHeader" class="an-header">
+        <div class="an-header-top">
+          <div class="an-title-block">
+            <h2 id="anTitle">PieView</h2>
+            <p id="anTagline" class="an-tagline">Your mail by year, month and sending domain — click a slice to drill in</p>
+          </div>
+          <div class="an-actions">
+            <!-- The page's AI action (Clean up / Unsubscribe with AI): runs it in AgentChat. Label and action set per view. -->
+            <button id="aiActionBtn" class="btn btn-secondary an-ai-btn" type="button" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5l1.8 4.7 4.7 1.8-4.7 1.8L10 16.5l-1.8-4.7L3.5 10l4.7-1.8z"/><path d="M18 14.5l.8 2 2 .7-2 .8-.8 2-.8-2-2-.8 2-.7z"/></svg><span id="aiActionLabel">Clean up with AI</span></button>
+            <div id="exportBar" class="export-bar" style="display:none;" role="group" aria-label="Export scanned mail">
+              <button id="exportCsvBtn" class="export-seg" title="Download all scanned mail as CSV">&#8595; CSV</button>
+              <button id="exportJsonBtn" class="export-seg" title="Download all scanned mail as JSON">&#8595; JSON</button>
+            </div>
+            <button id="scanBtn" class="btn btn-primary">
+              <span class="btn-text">Scan Mailbox</span>
+              <span class="btn-loader" style="display:none;">Scanning&hellip;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="an-header-bottom">
+          <!-- Headline numbers (shown once a scan has finished) -->
+          <div id="statsBar" class="stats-bar" style="display:none;">
+            <div class="stat-card">
+              <span class="stat-number" id="statTotal">0</span><span class="stat-label">emails</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number" id="statSenders">0</span><span class="stat-label">senders</span>
+            </div>
+            <div class="stat-card stat-card-unread">
+              <span class="stat-label">Unread</span><span class="stat-number" id="statUnread">0</span><span class="stat-sub" id="statUnreadPct"></span>
+              <span class="stat-meter" aria-hidden="true"><span class="stat-meter-fill" id="statUnreadFill"></span></span>
+            </div>
+            <div class="stat-filters">
+              <label class="unread-switch" title="Show only unread emails across every view">
+                <input type="checkbox" id="unreadOnlyToggle">
+                <span class="unread-switch-track"><span class="unread-switch-thumb"></span></span>
+                <span class="unread-switch-label">Unread only (<span id="unreadOnlyCount">0</span>)</span>
+              </label>
+              <label class="sent-to-filter">
+                Sent to
+                <select id="sentToFilter" class="sent-to-select">
+                  <option value="all">All</option>
+                  <option value="to">To me</option>
+                  <option value="cc">CC'd</option>
+                  <option value="other">Other (lists, BCC)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- What to scan: folders + account -->
+          <div class="an-scope">
+            <div class="folder-select-wrap">
+            <button type="button" id="folderSelectBtn" class="btn btn-secondary folder-select-btn">
+              <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M2 4h5l2 2h9v10H2V4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <span id="folderSelectLabel">Folders</span>
+              <span id="folderCountBadge" class="folder-count-badge" style="display:none;">0</span>
+            </button>
+            <div id="folderDropdown" class="folder-dropdown" style="display:none;">
+              <div id="folderDropdownHeader" class="folder-dropdown-header">Select folders to scan</div>
+              <div id="folderDropdownList" class="folder-dropdown-list">
+                <div class="folder-dropdown-empty">Open to load folders…</div>
+              </div>
+              <div class="folder-dropdown-actions">
+                <button type="button" class="btn btn-secondary btn-small" id="folderSelectAll">All</button>
+                <button type="button" class="btn btn-secondary btn-small" id="folderSelectNone">None</button>
+              </div>
+              <div id="folderDropdownFooter" class="folder-dropdown-footer" style="display:none;"></div>
+            </div>
+          </div>
+            <select id="accountSelect" aria-label="Account">
+              <option value="all">All Accounts</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="progressArea" style="display:none;">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Scanning...</div>
+      </div>
+
+      <!-- viewTabs: empty sentinel used by dashboard.js for show/hide signaling.
+           The actual .tab buttons live in #leftNav above. -->
+      <div id="viewTabs" class="view-tabs-sentinel"></div>
+
+      <main id="mainContent">
+        <div id="landingState" class="landing">
+          <div class="landing-visual">
+            <svg viewBox="0 0 200 200" width="160" height="160">
+              <circle cx="100" cy="100" r="80" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="4,6"/>
+              <circle cx="100" cy="100" r="55" fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3,5"/>
+              <circle cx="100" cy="100" r="30" fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2,4"/>
+              <circle cx="100" cy="100" r="8" fill="var(--accent)" opacity="0.8"/>
+            </svg>
+          </div>
+          <p class="landing-text">Sync your mailbox to generate<br>a sunburst report of all your emails.</p>
+          <p class="landing-text" style="font-size:12px;margin-top:8px;color:var(--text-muted);">
+            Desktop app &middot; scans metadata only &middot; email text is read only when you open it
+          </p>
+        </div>
+
+        <div id="sunburstView" class="view-panel" style="display:none;">
+          <div class="sunburst-layout">
+            <div class="sunburst-container">
+              <div class="sunburst-toolbar">
+                <div class="dp-segment" role="tablist" aria-label="Which day to show">
+                  <button type="button" class="dp-seg active" role="tab" data-pie-day="all">All</button>
+                  <button type="button" class="dp-seg" role="tab" data-pie-day="0">Today</button>
+                  <button type="button" class="dp-seg" role="tab" data-pie-day="1">Yesterday</button>
+                </div>
+                <span class="dp-date-wrap">
+                  <button type="button" class="dp-icon-btn" id="pieDateBtn" title="Show a particular day" aria-label="Pick a day">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                  </button>
+                  <input type="date" id="pieDatePicker" class="dp-date-input" tabindex="-1" aria-hidden="true">
+                </span>
+                <button type="button" id="sunburstResetBtn" class="btn btn-secondary btn-small sunburst-reset-btn" title="Back to the whole chart">
+                  <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.1-5.7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Reset zoom
+                </button>
+              </div>
+              <div id="sunburstChart" class="sunburst-chart-host"></div>
+              <div id="sunburstCenterStat" class="sunburst-center-stat"></div>
+            </div>
+            <div id="legendPanel" class="legend-panel"></div>
+          </div>
+          <div id="sunburstDetail" class="detail-panel"></div>
+        </div>
+
+        <div id="senderView" class="view-panel" style="display:none;">
+          <div id="senderChartRow" class="an-chart-row">
+            <div id="senderChart" class="an-echarts-host" style="height:280px"></div>
+            <div id="senderTopList" class="an-top-list"></div>
+          </div>
+          <div class="table-controls">
+            <input type="text" id="senderSearch" class="search-input" placeholder="Search senders…">
+            <select id="senderSort">
+              <option value="count-desc">Most emails first</option>
+              <option value="count-asc">Fewest emails first</option>
+              <option value="name-asc">Name A→Z</option>
+              <option value="date-desc">Most recent first</option>
+            </select>
+            <div id="senderBulkButtons" class="bulk-buttons-group" style="display:none;">
+              <button type="button" class="btn btn-primary" data-action="bulk-review">
+                Review Selected (<span class="bulk-delete-count">0</span>)
+              </button>
+            </div>
+          </div>
+          <div id="senderTable" class="sender-table"></div>
+        </div>
+
+        <div id="domainView" class="view-panel" style="display:none;">
+          <div id="domainChartRow" class="an-chart-row">
+            <div id="domainChart" class="an-echarts-host" style="height:280px"></div>
+            <div id="domainTopList" class="an-top-list"></div>
+          </div>
+          <div class="table-controls">
+            <input type="text" id="domainSearch" class="search-input" placeholder="Search domains…">
+            <div id="domainBulkButtons" class="bulk-buttons-group" style="display:none;">
+              <button type="button" class="btn btn-primary" data-action="bulk-review">
+                Review Selected (<span class="bulk-delete-count">0</span>)
+              </button>
+            </div>
+          </div>
+          <div id="domainTable" class="sender-table"></div>
+        </div>
+
+        <div id="sizeView" class="view-panel" style="display:none;">
+          <div class="size-dashboard">
+            <div class="an-chart-row">
+              <div id="sizeChart" class="an-echarts-host" style="height:280px"></div>
+              <div id="sizeTopList" class="an-top-list"></div>
+            </div>
+            <div class="size-caption-row">
+              <p id="sizeSummaryLabel" class="size-caption"></p>
+              <div id="sizeBulkButtons" class="bulk-buttons-group" style="display:none;">
+                <button type="button" class="btn btn-primary" data-action="bulk-review">
+                  Review Selected (<span class="bulk-delete-count">0</span>)
+                </button>
+              </div>
+            </div>
+            <div id="sizeInsights" class="timeline-insights"></div>
+          </div>
+        </div>
+
+        <div id="timelineView" class="view-panel" style="display:none;">
+          <div class="timeline-dashboard">
+            <div class="timeline-header">
+              <div>
+                <h2>Inbox Timeline</h2>
+                <p id="timelineRangeLabel">All scanned mail</p>
+              </div>
+              <div id="timelineBulkButtons" class="bulk-buttons-group" style="display:none;">
+                <button type="button" class="btn btn-primary" data-action="bulk-review">
+                  Review Selected (<span class="bulk-delete-count">0</span>)
+                </button>
+              </div>
+            </div>
+            <div id="timelineControls" class="timeline-controls"></div>
+            <div id="timelineChart" class="timeline-chart"></div>
+            <div id="timelineInsights" class="timeline-insights"></div>
+          </div>
+        </div>
+
+        <!-- ── Categories panel ── -->
+        <div id="categoriesView" class="view-panel" style="display:none;">
+          <div class="an-page">
+            <div class="an-page-header">
+              <div>
+                <h2>By Category</h2>
+                <p id="categoriesSubtitle">Emails grouped by your defined categories</p>
+              </div>
+              <button class="ais-btn ais-btn-sm" id="catEditToggle" type="button">Edit categories</button>
+            </div>
+            <!-- Settings for this one chart, so they sit where their effect is visible. -->
+            <div id="catEditPanel" class="an-cat-edit" style="display:none"></div>
+            <div id="categoriesChartRow" class="an-chart-row">
+              <div id="categoriesChart" class="an-echarts-host" style="height:280px"></div>
+              <div id="categoriesTopList" class="an-top-list"></div>
+            </div>
+            <div id="categoriesGrid" class="an-category-grid"></div>
+            <div id="categoriesDrill" class="an-drill" style="display:none">
+              <div class="an-drill-header">
+                <button class="an-back-btn" id="categoriesBackBtn">&#8592; Back</button>
+                <h3 id="categoriesDrillTitle"></h3>
+              </div>
+              <div id="categoriesDrillTable"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Subscriptions panel ── -->
+        <div id="dailypieView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="trendsView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="contactsView" class="view-panel" style="display:none;"></div>
+        <div id="galaxyView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="deepsearchView" class="view-panel" style="display:none;"></div>
+        <div id="subscriptionsView" class="view-panel" style="display:none;">
+          <div class="an-page">
+            <div class="an-page-header">
+              <div>
+                <h2>Subscriptions</h2>
+                <p id="subscriptionsSubtitle">Recurring senders detected by email frequency</p>
+              </div>
+            </div>
+            <div id="subscriptionsChartRow" class="an-chart-row">
+              <div id="subscriptionsChart" class="an-echarts-host" style="height:260px"></div>
+              <div id="subscriptionsStats" class="an-stats-side"></div>
+            </div>
+            <div class="an-filter-tabs" id="subscriptionsTabs"></div>
+            <div id="subscriptionsGrid" class="an-sub-grid"></div>
+          </div>
+        </div>
+
+        <!-- ── Mailbox panels ── -->
+        <div id="browseView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+
+        <!-- ── Intelligence panels ── -->
+        <div id="smartsearchView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="agentsView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="accountsView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="activityView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+        <div id="aisettingsView" class="view-panel view-panel-intelligence" style="display:none;"></div>
+
+      </main>
+    </div><!-- /.content-area -->
+
+    <!-- Floating selection pill — fixed to the viewport so the live count follows you across the
+         analytics views; opens Review Selected or clears the selection in one click. -->
+    <div id="floatingSelectionBar" class="floating-selection-bar" style="display:none;" title="Click to review selected emails" tabindex="-1">
+      <div class="floating-selection-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="16" height="16"><path d="M4 10.5 8 14l8-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="floating-selection-text" role="status" aria-live="polite">
+        <span id="floatingSelectionCount">0</span> selected
+      </div>
+      <button type="button" id="floatingSelectionReviewBtn" class="floating-selection-icon-btn floating-selection-expand-btn" title="Review selected emails" aria-label="Review selected emails">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <path d="M9 3H3v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15 3h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15 21h6v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button type="button" id="floatingSelectionResetBtn" class="floating-selection-icon-btn floating-selection-reset-btn" title="Clear selection" aria-label="Clear selection">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 2.1-5.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div><!-- /#appShell -->
+
+  <!-- ══════════════════════════════════════════
+       MODALS (always present in DOM)
+       ══════════════════════════════════════════ -->
+  <div id="selectionReviewModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box selection-review-modal">
+      <div class="selection-review-head">
+        <div>
+          <h3 id="selectionReviewTitle">Review selected emails</h3>
+          <p id="selectionReviewSummary"></p>
+        </div>
+        <button type="button" id="selectionReviewClose" class="btn btn-secondary">Close</button>
+      </div>
+      <div class="selection-review-controls">
+        <input type="text" id="selectionReviewSearch" class="search-input" placeholder="Search subject, sender, folder…">
+        <select id="selectionReviewSort">
+          <option value="date-desc">Newest first</option>
+          <option value="date-asc">Oldest first</option>
+          <option value="size-desc">Largest first</option>
+          <option value="sender-asc">Sender A→Z</option>
+          <option value="subject-asc">Subject A→Z</option>
+        </select>
+        <select id="selectionReviewGroup" title="Group the list">
+          <option value="agent">Agent's groups</option>
+          <option value="sender">Group by sender</option>
+          <option value="domain">Group by domain</option>
+          <option value="none">No grouping</option>
+        </select>
+      </div>
+      <div class="sr-body">
+        <div id="selectionReviewTable" class="selection-review-table"></div>
+        <div id="selectionReviewPane" class="sr-pane" hidden>
+          <button type="button" class="sr-pane-close" data-close-pane aria-label="Close reading pane" title="Close reading pane">&times;</button>
+          <div id="selectionReviewPaneBody" class="vb-detail"></div>
+        </div>
+      </div>
+      <div class="modal-actions selection-review-actions">
+        <div id="selectionReviewCheckedActions" class="sr-checked-actions" style="display:none">
+          <button type="button" id="selectionReviewExcludeChecked" class="sr-icon-btn" data-tip="Exclude checked from selection" aria-label="Exclude checked emails from the selection">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M8 12h8"/>
+            </svg>
+          </button>
+          <button type="button" id="selectionReviewDeepSearch" class="sr-icon-btn ds-only" data-tip="Add checked to Deep search" aria-label="Add checked emails to Deep search">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5l1.8 4.7 4.7 1.8-4.7 1.8L10 16.5l-1.8-4.7L3.5 10l4.7-1.8z"/><path d="M18 14.5l.8 2 2 .7-2 .8-.8 2-.8-2-2-.8 2-.7z"/></svg>
+          </button>
+          <button type="button" id="selectionReviewKeepChecked" class="sr-icon-btn" data-tip="Keep only checked" aria-label="Keep only checked emails — remove everything else">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 5.5h17l-6.6 8v5.4l-3.8 1.6V13.5L3.5 5.5z"/>
+            </svg>
+          </button>
+          <button type="button" id="selectionReviewMoveFolder" class="sr-icon-btn" data-tip="Move checked to a folder…" aria-label="Move checked emails to a folder">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 8.5V7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8.5z"/>
+              <path d="M12 16v-5M9.5 12.5 12 10l2.5 2.5"/>
+            </svg>
+          </button>
+          <button type="button" id="selectionReviewMoveTrash" class="sr-icon-btn sr-icon-btn-danger" data-tip="Move checked to Trash" aria-label="Move checked emails to Trash">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6.5h16"/>
+              <path d="M9.5 6.5V4.8A1.3 1.3 0 0 1 10.8 3.5h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/>
+              <path d="M6.5 6.5 7.4 20a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4l.9-13.5"/>
+              <path d="M10.5 10.5v6.5M13.5 10.5v6.5"/>
+            </svg>
+          </button>
+        </div>
+        <button type="button" id="selectionReviewExport" class="sr-icon-btn" data-tip="Export CSV" aria-label="Export selection as CSV">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3.5v11M8 10.5l4 4 4-4"/>
+            <path d="M4 17.5v1.5A1.5 1.5 0 0 0 5.5 20.5h13a1.5 1.5 0 0 0 1.5-1.5v-1.5"/>
+          </svg>
+        </button>
+        <button type="button" id="selectionReviewClear" class="sr-icon-btn" data-tip="Reset selection" aria-label="Reset selection">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 2.1-5.7"/>
+            <path d="M3 4v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <h3>&#9888; Confirm Move to Trash</h3>
+      <p id="deleteModalText"></p>
+      <p><span class="badge-safe">SAFE</span> Messages will be moved to Trash — not permanently deleted. You can recover them from your Trash folder.</p>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-secondary">Cancel</button>
+        <button id="modalConfirm" class="btn btn-danger">Move to Trash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Re-login for an IMAP account whose saved credential stopped working (driven by accounts.js). -->
+  <div id="reauthModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <h3>Sign in again</h3>
+      <p id="reauthMsg"></p>
+
+      <div id="reauthMsBlock" class="imap-ms-code-block" style="display:none">
+        <p id="reauthMsWaiting" class="imap-ms-step">Preparing sign-in&hellip;</p>
+        <div id="reauthMsCode" style="display:none">
+          <p class="imap-ms-step">1. Go to <strong id="reauthMsUri">microsoft.com/devicelogin</strong></p>
+          <p class="imap-ms-step">2. Enter this code:</p>
+          <div class="imap-ms-code-row">
+            <span id="reauthMsUserCode" class="imap-ms-code"></span>
+            <button id="reauthMsCopy" class="imap-ms-copy-btn" type="button" title="Copy code">Copy</button>
+          </div>
+          <a id="reauthMsLink" href="#" class="btn btn-secondary imap-app-password-link" target="_blank" rel="noopener">Open sign-in page</a>
+        </div>
+      </div>
+
+      <div id="reauthPwBlock" style="display:none">
+        <input id="reauthPassword" type="password" autocomplete="off" class="imap-text-input" placeholder="Password or app password" style="width:100%;margin-bottom:12px;">
+      </div>
+
+      <div id="reauthError" class="account-error" style="display:none"></div>
+      <div class="modal-actions">
+        <button id="reauthCancel" class="btn btn-secondary" type="button">Not now</button>
+        <button id="reauthGo" class="btn btn-primary" type="button">Sign in</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="folderModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box modal-box-wide">
+      <h3>Move to folder</h3>
+      <p id="folderModalText"></p>
+      <label class="folder-modal-label" for="folderModalSelect">Destination</label>
+      <select id="folderModalSelect" class="folder-modal-select" size="12"></select>
+      <div class="modal-actions">
+        <button type="button" id="folderModalCancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="folderModalConfirm" class="btn btn-primary">Move here</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resetConfirmModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <h3>⚠️ Reset This Account</h3>
+      <p>This will clear <strong>scan results and stored email text</strong> for the currently active account only.</p>
+      <p>Other connected accounts are not affected. You'll return to your account list, where you can pick an account to carry on with.</p>
+      <p><span class="badge-safe">PRESERVED</span> Your AI provider settings and API keys will be kept.</p>
+      <div class="modal-actions">
+        <button type="button" id="resetConfirmCancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="resetConfirmOk" class="btn btn-danger">Reset Account</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="echarts.min.js"></script>
+  <script src="charts.js"></script>
+  <script src="account-session.js"></script>
+  <script src="shell.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="intelligence.js"></script>
+  <script src="dailypie.js"></script>
+  <script src="contacts.js"></script>
+  <script src="galaxy.js"></script>
+  <script src="newmail.js"></script>
+  <script src="updates.js"></script>
+  <script src="deepsearch.js"></script>
+  <script src="agents.js"></script>
+  <script src="accounts.js"></script>
+  <script src="activity.js"></script>
+</body>
+</html>

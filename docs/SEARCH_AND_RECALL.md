@@ -4,7 +4,7 @@ How InboxPie finds emails across vector embeddings, full-text search, and exhaus
 
 ## The Problem
 
-A query like "Find all my FastTag transactions" should return **every email containing FastTag**, not just the top-ranked ones.
+A query like "Find all my KestTag transactions" should return **every email containing KestTag**, not just the top-ranked ones.
 
 However, standard ANN (Approximate Nearest Neighbor) vector search has an implicit top-K limit:
 - Query vector compared against all ~50k emails
@@ -12,7 +12,7 @@ However, standard ANN (Approximate Nearest Neighbor) vector search has an implic
 - Emails ranked 101+ silently excluded
 - **Even if they contain the exact term searched for**
 
-This is "the 150-of-215 FastTag emails" problem: the index has 215 FastTag emails, but vector search only returns 150 because ANN stopped after top-K.
+This is "the 150-of-215 KestTag emails" problem: the index has 215 KestTag emails, but vector search only returns 150 because ANN stopped after top-K.
 
 ## Three-Stage Search Pipeline
 
@@ -87,7 +87,7 @@ if (useHybrid) {
 
 ### Stage 3: Exhaustive BM25 (No ANN Limit)
 
-**Input:** Single keyword term (e.g., "FastTag")  
+**Input:** Single keyword term (e.g., "KestTag")  
 **Process:**
 1. Skip vector search entirely
 2. Query LanceDB without `.nearestTo()` (no ANN)
@@ -108,15 +108,15 @@ async searchExhaustive(term: string, opts: { limit?: number } = {}): Promise<Sea
 **Why Fuzzy Matching?**
 
 Real email text has typos and style variations:
-- User searches: "FastTag"
-- Email text: "FASTag" (ICICI's official stylization), "Fasttag", "fast tag"
+- User searches: "KestTag"
+- Email text: "KESTag" (Kestrel's official stylization), "Kesttag", "kest tag"
 - Exact match BM25: returns 0 rows ✗
 - Fuzzy match (distance ≤ 2): returns all 3 ✓
 
 Edit distance ≤ 2 catches:
-- Single-character typos: "FastTag" ≈ "FasTag" (1 edit)
-- Case variations: "FASTTAG" ≈ "FastTag" (4 edits via case, but case-insensitive matching handles it)
-- Misspellings: "FastTag" ≈ "FashTag" (1 edit)
+- Single-character typos: "KestTag" ≈ "KESTag" (1 edit)
+- Case variations: "KESTTAG" ≈ "KestTag" (4 edits via case, but case-insensitive matching handles it)
+- Misspellings: "KestTag" ≈ "KestTeg" (1 edit)
 
 **Characteristics:**
 - **Exhaustive:** Every email with the term is found
@@ -167,7 +167,7 @@ The Planner decides whether to trigger exhaustive search by setting `keyword`:
 ```mermaid
 graph TD
     A["Planner analyzes question"] --> B{Named brand/term?}
-    B -->|Yes: FastTag, ICICI, PPFAS| C["Set keyword<br/>= exact term"]
+    B -->|Yes: KestTag, Kestrel, Northwind| C["Set keyword<br/>= exact term"]
     B -->|No: generic concept| D["keyword = ''<br/>or omit"]
     
     C --> E["Triggers Exhaustive"]
@@ -175,15 +175,15 @@ graph TD
 ```
 
 **When to Set Keyword (Aggregation Queries):**
-- ✓ "Pie chart of FastTag transactions" → keyword="FastTag"
-- ✓ "Total spent at each ICICI bank" → keyword="ICICI"
-- ✓ "Count emails from PPFAS" → keyword="PPFAS"
+- ✓ "Pie chart of KestTag transactions" → keyword="KestTag"
+- ✓ "Total spent at each Kestrel bank" → keyword="Kestrel"
+- ✓ "Count emails from Northwind" → keyword="Northwind"
 - ✗ "Investment emails" → keyword="" (too generic)
 - ✗ "When did I get paid?" → keyword="" (no specific term)
 
 **Planner Prompt Rule:**
 > For aggregation queries, ALWAYS extract the exact brand/service/product name if one exists
-> (e.g. "FastTag", "ICICI", "PPFAS"). This triggers exhaustive search that returns EVERY matching
+> (e.g. "KestTag", "Kestrel", "Northwind"). This triggers exhaustive search that returns EVERY matching
 > email, not just the top-ranked ones. Leave empty ONLY for purely conceptual queries with no
 > specific term to anchor on. **For named transactions/services, keyword is REQUIRED.**
 
@@ -256,7 +256,7 @@ interface SearchOptions {
 ```
 Filters: {}                                    // No filters
 Filters: { year_from: 2024, year_to: 2025 }   // Last 2 years
-Filters: { domain: "icicibank.com" }          // From ICICI only
+Filters: { domain: "kestrelbank.com" }          // From Kestrel only
 Filters: { folder: "Archive" }                // Archive folder only
 ```
 
@@ -266,7 +266,7 @@ Planner sees what actually exists so it doesn't hallucinate:
 Index Profile:
   Years present: 2020–2025
   Folders: Inbox (5000), Archive (2000), Sent (1500), Trash (300)
-  Top domains: icicibank.com (500), linkedin.com (450), newsletter.example.com (200)
+  Top domains: kestrelbank.com (500), linkedin.com (450), newsletter.example.com (200)
 ```
 
 ---
@@ -288,7 +288,7 @@ graph LR
 
 **For Aggregation Queries (Deep Mode):**
 - We NEED exhaustive search
-- Missing 50 out of 250 FastTag emails = wrong pie chart
+- Missing 50 out of 250 KestTag emails = wrong pie chart
 - Keyword is required to trigger it
 
 **For Interactive Q&A (Fast Mode):**
@@ -340,10 +340,10 @@ interface SearchResult {
 
 **Solution:**
 ```
-Old query: "Show me FastTag transactions"
-New query: "Pie chart of FastTag transactions grouped by toll plaza"
+Old query: "Show me KestTag transactions"
+New query: "Pie chart of KestTag transactions grouped by toll plaza"
           ↑ "pie chart" + "grouped by" triggers aggregation mode
-          ↑ "FastTag" likely gets set as keyword automatically
+          ↑ "KestTag" likely gets set as keyword automatically
 ```
 
 **If Still Missing:**
@@ -373,7 +373,7 @@ const results = await q.toArray();
 
 ```typescript
 const fuzzyQuery = new lancedb.MatchQuery(
-  "FastTag".trim(),             // Term to search
+  "KestTag".trim(),             // Term to search
   "text_indexed",               // Column to search over
   { fuzziness: 2 }              // Edit distance ≤ 2
 );

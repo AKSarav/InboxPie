@@ -1,0 +1,20 @@
+{
+  "docs": [
+    { "slug": "getting-started", "title": "Getting started", "description": "Download InboxPie for Mac or Windows, open it the first time, add your mail account and see what the first sync does." },
+    { "slug": "connect", "title": "Connect your mail", "description": "Connect Gmail, Outlook and Microsoft 365, iCloud, Yahoo, Fastmail, Proton (via Bridge) or any IMAP mail to InboxPie." },
+    { "slug": "analytics", "title": "See what's in your inbox", "description": "PieView, senders, domains, sizes, Timeline, DailyPie, Trends, Browse and Galaxy: every way InboxPie shows your mailbox." },
+    { "slug": "cleanup", "title": "Clean up safely", "description": "Select, review, then move or trash. InboxPie never deletes mail on its own, and the AI only suggests." },
+    { "slug": "ask", "title": "Ask your inbox (AgentChat)", "description": "Ask questions about your email in plain language with a local model (Ollama) or your own OpenAI, Anthropic or Google key." },
+    { "slug": "deep-search", "title": "Deep search", "description": "Find emails by meaning, not just words, for the senders and domains you choose. Runs on your computer." },
+    { "slug": "privacy", "title": "Privacy", "description": "Exactly what leaves your computer when you use InboxPie, where your data is stored, and how to turn things off." },
+    { "slug": "updating", "title": "Updating", "description": "How InboxPie tells you about new versions and how to update on Mac and Windows without losing your data." },
+    { "slug": "faq", "title": "FAQ and troubleshooting", "description": "Answers for 'damaged' on Mac, Windows SmartScreen, a stuck sync, expired sign-ins and more." }
+  ],
+  "guides": [
+    { "slug": "gmail-storage-full", "title": "What's filling up my Gmail storage?", "description": "Find the senders and emails taking up your Gmail space, with Gmail's own search tricks and a faster visual way." },
+    { "slug": "bulk-unsubscribe-privately", "title": "Bulk unsubscribe without giving an app your inbox", "description": "Find every newsletter you never read and unsubscribe, without handing your mail to a company that profits from it." },
+    { "slug": "find-large-emails-outlook", "title": "Find your largest emails in Outlook", "description": "Free up Outlook and Microsoft 365 mailbox space by finding the biggest emails and the senders behind them." },
+    { "slug": "clean-up-thousands-of-emails", "title": "Clean up thousands of emails without losing anything important", "description": "A safe, step-by-step way to clear an inbox of 10,000 or 50,000 emails by sender, age and size." },
+    { "slug": "ask-your-email-with-local-ai", "title": "Ask questions about your email with local AI", "description": "Ask your inbox about spending, orders and follow-ups using a local AI model, so your mail never leaves your computer." }
+  ]
+}

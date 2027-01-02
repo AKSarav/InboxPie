@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please don't paste real emails, addresses or screenshots of your inbox; describe them instead.
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      options: [Desktop app, Thunderbird add-on, CLI]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Each product has its own number. Desktop app, InboxPie menu → About InboxPie on Mac, or the installer file name; add-on, Thunderbird's Add-ons Manager; CLI, `inboxpie version`.
+      placeholder: e.g. Desktop app 0.1.0-beta, add-on 1.0.6, CLI 1.0.3
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Mac (Apple Silicon), Mac (Intel), Windows (x64), Windows (ARM), Linux]
+    validations: { required: true }
+  - type: input
+    id: provider
+    attributes:
+      label: Mail provider (desktop app)
+      placeholder: e.g. Gmail, Outlook.com, iCloud, custom IMAP
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }

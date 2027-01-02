@@ -79,7 +79,7 @@ lines = [
     '  homepage "https://github.com/AKSarav/InboxPie"',
     f'  url "{main_url}"',
     f'  sha256 "{main_sha}"',
-    '  license "MIT"',
+    '  license "GPL-3.0-or-later"',
     '',
     '  depends_on :macos',
     '  depends_on "python@3.13"',
