@@ -76,6 +76,8 @@ Privacy details: [Desktop app](https://inboxpie.com/docs/privacy) · [THUNDERBIR
 
 **Desktop app** — [download](https://inboxpie.com/#download) for Mac or Windows, add your mail account, and explore. See [Getting started](https://inboxpie.com/docs/getting-started). To build from source: `cd app && npm install && npm run dev` ([app/README.md](app/README.md)).
 
+> **Official downloads come only from [inboxpie.com](https://inboxpie.com/#download) and this repo's [Releases](https://github.com/AKSarav/InboxPie/releases).** Each desktop release includes `SHA256SUMS.txt`, so you can [check that your installer is genuine](https://inboxpie.com/docs/getting-started/).
+
 **Thunderbird** — install the `.xpi`, open the toolbar dashboard, scan, explore, review, then move.
 
 ```bash

@@ -8,6 +8,7 @@
  *                 "downloads": { "mac-arm64": "https://…dmg", "mac-x64": "…", "win-x64": "…exe", "win-arm64": "…" },
  *                 "guide": "https://inboxpie.com/docs/updating" }
  * The file for this computer (downloads["<os>-<arch>"]) is offered, else `url`. notes, downloads and guide are optional.
+ * Download links must be under RELEASES_PREFIX and the guide under https://inboxpie.com/, or they are ignored.
  */
 export const UPDATES_URL = "https://inboxpie.com/updates.json";
 
@@ -23,7 +24,15 @@ export function isNewer(latest: string, current: string): boolean {
   return false;
 }
 
-const httpsOrEmpty = (u: unknown) => { try { return new URL(String(u)).protocol === "https:" ? String(u) : ""; } catch { return ""; } };
+// Links from updates.json are opened in the user's browser. Only our own places are accepted, so someone who gets
+// into the website can't make every installed copy offer their file: downloads from our GitHub releases, the
+// guide from inboxpie.com. The URL is parsed first, so "/../" or a look-alike host can't sneak past the prefix.
+export const RELEASES_PREFIX = "https://github.com/AKSarav/InboxPie/releases/";
+const SITE_PREFIX = "https://inboxpie.com/";
+const linkUnder = (prefix: string) => (u: unknown) => {
+  try { const href = new URL(String(u)).href; return href.startsWith(prefix) ? href : ""; } catch { return ""; }
+};
+const releaseLink = linkUnder(RELEASES_PREFIX), siteLink = linkUnder(SITE_PREFIX);
 
 /** This computer's key in updates.json `downloads`: "mac-arm64", "mac-x64", "win-x64", "win-arm64". */
 export const PLATFORM_KEY = `${process.platform === "darwin" ? "mac" : process.platform === "win32" ? "win" : process.platform}-${process.arch}`;
@@ -33,10 +42,9 @@ export function parseUpdate(json: unknown, current: string, platformKey = PLATFO
   const j = (json ?? {}) as Record<string, unknown>;
   const version = typeof j.version === "string" ? j.version.trim() : "";
   const downloads = (j.downloads && typeof j.downloads === "object" ? j.downloads : {}) as Record<string, unknown>;
-  // opened in the user's browser — only ever an https link
-  const url = httpsOrEmpty(downloads[platformKey]) || httpsOrEmpty(j.url);
+  const url = releaseLink(downloads[platformKey]) || releaseLink(j.url);
   if (!version || !url || !isNewer(version, current)) return null;
-  return { version, url, notes: typeof j.notes === "string" ? j.notes.slice(0, 600) : "", guide: httpsOrEmpty(j.guide) };
+  return { version, url, notes: typeof j.notes === "string" ? j.notes.slice(0, 600) : "", guide: siteLink(j.guide) };
 }
 
 export async function checkForUpdate(current: string, fetchImpl: typeof fetch = fetch): Promise<UpdateInfo | null> {

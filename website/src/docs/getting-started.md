@@ -19,6 +19,17 @@ Not sure which Mac you have? Click the Apple menu → **About This Mac**. "Apple
 
 > Windows builds are a **preview**: they have not been tested widely yet.
 
+> **Download InboxPie only from [inboxpie.com](https://inboxpie.com/#download) or [github.com/AKSarav/InboxPie/releases](https://github.com/AKSarav/InboxPie/releases).** It isn't distributed anywhere else. A copy from another site may be tampered with.
+
+### Check your download (optional)
+
+Each release lists a **SHA256SUMS.txt** file with a fingerprint for every installer. To check yours:
+
+- **Mac:** in Terminal, run `shasum -a 256 ~/Downloads/InboxPie-*.dmg`
+- **Windows:** in PowerShell, run `Get-FileHash $HOME\Downloads\InboxPie-*.exe`
+
+The long code it prints must match the line for that file in SHA256SUMS.txt on the [GitHub release page](https://github.com/AKSarav/InboxPie/releases). If it doesn't, delete the file and download it again from the links above.
+
 ## 2. Install and open it
 
 **Mac:** open the `.dmg` and drag **InboxPie** onto **Applications**. Open it from Applications.
