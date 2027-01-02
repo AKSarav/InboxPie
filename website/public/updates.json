@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0-beta",
+  "notes": "InboxPie 0.1.0 Beta.",
+  "url": "https://github.com/AKSarav/InboxPie/releases/tag/app-v0.1.0-beta",
+  "downloads": {
+    "mac-arm64": "https://github.com/AKSarav/InboxPie/releases/download/app-v0.1.0-beta/InboxPie-0.1.0-beta-mac-arm64.dmg",
+    "mac-x64": "https://github.com/AKSarav/InboxPie/releases/download/app-v0.1.0-beta/InboxPie-0.1.0-beta-mac-x64.dmg",
+    "win-x64": "https://github.com/AKSarav/InboxPie/releases/download/app-v0.1.0-beta/InboxPie-0.1.0-beta-win-x64.exe",
+    "win-arm64": "https://github.com/AKSarav/InboxPie/releases/download/app-v0.1.0-beta/InboxPie-0.1.0-beta-win-arm64.exe"
+  },
+  "guide": "https://inboxpie.com/docs/updating"
+}

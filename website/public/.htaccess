@@ -1,0 +1,10 @@
+# Hostinger (Apache/LiteSpeed). Docs and guides are real files (scripts/prerender.mjs), so no rewrites are needed.
+# Unknown addresses get the app, which shows the home page or "Page not found".
+ErrorDocument 404 /index.html
+
+# Pages and updates.json must never be served stale (the app reads updates.json for new versions).
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
+</IfModule>

@@ -90,8 +90,8 @@ graph LR
 | `final_answer` | Format response (if deep mode) | AgentResponse with chart type |
 
 **Typical Flow:**
-1. User: "How many emails from ICICI?"
-2. Agent calls `aggregate_stats(mode="top_senders", domain="icicibank.com")`
+1. User: "How many emails from Kestrel?"
+2. Agent calls `aggregate_stats(mode="top_senders", domain="kestrelbank.com")`
 3. Agent formats response with `final_answer()`
 
 ---
@@ -181,7 +181,7 @@ graph TD
    - **Guarantees every email with that term is returned**
 
 **For aggregation queries:**
-- If keyword="FastTag" → exhaustive search finds ALL FastTag emails (even 500+)
+- If keyword="KestTag" → exhaustive search finds ALL KestTag emails (even 500+)
 - Merged with hybrid candidates → complete result set
 - No data loss from ANN truncation
 
@@ -215,10 +215,10 @@ graph LR
 
 | Type | Examples | Used For |
 |------|----------|----------|
-| **ORG** | "ICICI Bank", "Amazon", "Netflix" | Grouping by company/institution |
+| **ORG** | "Kestrel Bank", "Amazon", "Netflix" | Grouping by company/institution |
 | **PERSON** | "John Doe", "Sarah Smith" | Grouping by person |
-| **PRODUCT** | "FASTag", "Credit Card", "Mutual Fund" | Named products/services |
-| **PLACE** | "Toll Plaza", "Whitefield Plaza", "NYC" | Geographic grouping |
+| **PRODUCT** | "KESTag", "Credit Card", "Mutual Fund" | Named products/services |
+| **PLACE** | "Toll Plaza", "Lakeside Plaza", "NYC" | Geographic grouping |
 | **AMOUNT** | "₹500", "$1000", "2.5%" | Monetary/quantity values |
 | **DATE** | "Jan 2025", "2025-08-15" | Time-based grouping |
 | **EVENT** | "Launch", "Conference", "Anniversary" | Occasions |
@@ -268,7 +268,7 @@ graph LR
 {
   task_summary: string           // e.g., "Aggregate total payments by toll plaza"
   search_query: string           // Natural language recall query
-  keyword: string                // Exact term for exhaustive search (e.g., "FASTag")
+  keyword: string                // Exact term for exhaustive search (e.g., "KESTag")
   filters: {
     year_from?, year_to?         // Date range
     folder_type?                 // inbox, sent, trash, etc.
@@ -287,7 +287,7 @@ graph LR
 **Planner Logic:**
 
 1. **Map question to entity types** (ORG, PLACE, AMOUNT, etc.)
-2. **Set keyword** if a named brand/term exists ("FASTag", "ICICI")
+2. **Set keyword** if a named brand/term exists ("KESTag", "Kestrel")
 3. **Decide measure type:**
    - `measure="count"` → Just count emails per group
    - `measure={sum, sum_type}` → Sum a numeric entity
@@ -328,7 +328,7 @@ graph LR
     A["Plan: count by ORG"] --> B["getNodesForMails"]
     B --> C["Filter nodes<br/>where type==ORG"]
     C --> D["Count occurrences<br/>per ORG label"]
-    D --> E["Partial: {ICICI: 12,<br/>Amazon: 8, ...}"]
+    D --> E["Partial: {Kestrel: 12,<br/>Amazon: 8, ...}"]
     
     style E fill:#d4f0d4
 ```
@@ -348,7 +348,7 @@ graph TD
     B --> C["For each batch:"]
     C --> D["Fetch email bodies<br/>+ extracted nodes"]
     D --> E["Worker LLM<br/>Extract & Aggregate"]
-    E --> F["Worker Output<br/>Partial:<br/>{Whitefield: {count:3,<br/>sum:1500}, ...}"]
+    E --> F["Worker Output<br/>Partial:<br/>{Lakeside: {count:3,<br/>sum:1500}, ...}"]
     F --> G["Merge Partials<br/>sum += sum,<br/>count += count"]
     G --> H["Final Table"]
     
@@ -377,7 +377,7 @@ How large result sets are processed without context explosion.
 
 ```mermaid
 graph LR
-    A["250 emails<br/>for FastTag"] --> B["Batch 1<br/>25 emails"]
+    A["250 emails<br/>for KestTag"] --> B["Batch 1<br/>25 emails"]
     A --> C["Batch 2<br/>25 emails"]
     A --> D["..."]
     A --> E["Batch 10<br/>25 emails"]
@@ -390,7 +390,7 @@ graph LR
     G -->|Partial| I
     H -->|Partial| I
     
-    I --> J["Final Aggregate<br/>Whitefield: 500<br/>Hebbal: 300<br/>..."]
+    I --> J["Final Aggregate<br/>Lakeside: 500<br/>Hillside: 300<br/>..."]
     
     style B fill:#e8f0f8
     style F fill:#d8e0f0
@@ -408,9 +408,9 @@ NOT:            [{email1}, {email2}, ...]  ← Raw rows (bloat)
 
 Reducer merges partials as they arrive:
 ```
-left  = {Whitefield: {count: 2, sum: 100}}
-right = {Whitefield: {count: 1, sum: 50}, Hebbal: {count: 2, sum: 200}}
-merged= {Whitefield: {count: 3, sum: 150}, Hebbal: {count: 2, sum: 200}}
+left  = {Lakeside: {count: 2, sum: 100}}
+right = {Lakeside: {count: 1, sum: 50}, Hillside: {count: 2, sum: 200}}
+merged= {Lakeside: {count: 3, sum: 150}, Hillside: {count: 2, sum: 200}}
 ```
 
 **Result:** Final LLM call in Summarizer sees only the **merged table** (~29 rows), not 250 emails.
@@ -442,15 +442,15 @@ graph TD
 **Dynamic Context Injected:**
 ```
 Graph Schema:
-  ORG: 145 nodes [ICICI Bank, Amazon, Netflix, ...]
-  PLACE: 42 nodes [Toll Plazas (Pan India), Whitefield Plaza, ...]
+  ORG: 145 nodes [Kestrel Bank, Amazon, Netflix, ...]
+  PLACE: 42 nodes [Toll Plazas (Pan India), Lakeside Plaza, ...]
   AMOUNT: 1,289 nodes [₹500, ₹1000, ...]
   ...
 
 Index Profile:
   Years: 2020–2025
   Folders: Inbox (5,000), Archive (2,000), Sent (1,500), ...
-  Top domains: icicibank.com (500), linkedin.com (450), ...
+  Top domains: kestrelbank.com (500), linkedin.com (450), ...
 ```
 
 This ensures:
@@ -525,7 +525,7 @@ graph TD
     B --> C["DEEP Mode<br/>Aggregation Pipeline"]
     
     C --> D["Planner<br/>question + schema<br/>+ index profile"]
-    D --> E["Plan:<br/>reduce_key=PLACE<br/>sum_type=AMOUNT<br/>keyword=FASTag"]
+    D --> E["Plan:<br/>reduce_key=PLACE<br/>sum_type=AMOUNT<br/>keyword=KESTag"]
     
     E --> F["Recall<br/>embed + hybrid<br/>+ exhaustive BM25"]
     F --> G["226 hybrid<br/>+ 0 exhaustive<br/>= 226 emails"]
